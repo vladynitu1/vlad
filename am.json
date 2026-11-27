@@ -1,0 +1,20 @@
+{
+  "v": 3,
+  "categorii": [
+    {
+      "id": "a0liqt3",
+      "titlu": "Alstom Coradia",
+      "numere": [
+        "RE 020",
+        "RE 021"
+      ]
+    },
+    {
+      "id": "7287ex6",
+      "titlu": "Pesa",
+      "numere": [
+        "32"
+      ]
+    }
+  ]
+}
