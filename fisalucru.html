@@ -366,19 +366,30 @@ function fileToB64(file){
 }
 
 // Citire publică a unui fișier binar (PDF) — fără token; API întâi, CDN ca rezervă
+let _blobErr = '';
 async function ghFetchBlob(path){
+  _blobErr = '';
   const token = getToken();
   try{
     const headers = { Accept: 'application/vnd.github.raw' };
     if(token) headers.Authorization = 'Bearer ' + token;
     const res = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + encodePath(path) + '?ref=' + GH_BRANCH, { cache: 'no-store', headers });
-    if(res.status === 404) return null;
     if(res.ok) return await res.blob();
-  }catch(e){ /* rezervă mai jos */ }
+    _blobErr = 'API ' + res.status;
+  }catch(e){ _blobErr = 'API: ' + e.message; }
+  // rezervă 1: chiar site-ul (GitHub Pages), fără limită de cereri; apare după publicare (1-2 min)
   try{
-    const res2 = await fetch('https://raw.githubusercontent.com/' + GH_OWNER + '/' + GH_REPO + '/' + GH_BRANCH + '/' + encodePath(path) + '?t=' + Date.now(), { cache: 'no-store' });
-    return res2.ok ? await res2.blob() : null;
-  }catch(e2){ return null; }
+    const r1 = await fetch(encodePath(path) + '?t=' + Date.now(), { cache: 'no-store' });
+    if(r1.ok && /pdf|octet/i.test(r1.headers.get('content-type') || 'pdf')) return await r1.blob();
+    _blobErr += ', site ' + r1.status;
+  }catch(e1){ _blobErr += ', site: ' + e1.message; }
+  // rezervă 2: CDN-ul GitHub (poate întârzia câteva minute după încărcare)
+  try{
+    const r2 = await fetch('https://raw.githubusercontent.com/' + GH_OWNER + '/' + GH_REPO + '/' + GH_BRANCH + '/' + encodePath(path) + '?t=' + Date.now(), { cache: 'no-store' });
+    if(r2.ok) return await r2.blob();
+    _blobErr += ', CDN ' + r2.status;
+  }catch(e2){ _blobErr += ', CDN: ' + e2.message; }
+  return null;
 }
 
 // ---- Descarcă fișa (public, pe categorii) ----
@@ -440,8 +451,13 @@ async function downloadDoc(cat, id){
   if(!/\.pdf$/i.test(name)) name += '.pdf';
   say('Se pregătește „' + name + '”...');
   try{
-    let blob = null, rebuilt = false;
-    if(d.pdf) blob = await ghFetchBlob(DATA_DIR + '/' + cat + '/' + id + '.pdf');
+    let blob = null, rebuilt = false, why = '';
+    if(d.pdf){
+      blob = await ghFetchBlob(DATA_DIR + '/' + cat + '/' + id + '.pdf');
+      if(!blob) why = 'PDF-ul original e marcat ca salvat, dar nu l-am putut citi (' + _blobErr + '). ';
+    }else{
+      why = 'Pentru această fișă nu e salvat PDF-ul original (în index lipsește „pdf”). ';
+    }
     if(!blob){
       const data = await ghFetchRaw(DATA_DIR + '/' + cat + '/' + id + '.json');
       const rows = data && Array.isArray(data.rows) ? data.rows : [];
@@ -450,7 +466,7 @@ async function downloadDoc(cat, id){
       rebuilt = true;
     }
     saveBlob(blob, name);
-    say(rebuilt ? 'Descărcat. Această fișă a fost încărcată înainte de salvarea PDF-ului original, deci e refăcută din text (fără liniile tabelului).' : 'Descărcat: ' + name);
+    say(rebuilt ? 'Descărcat varianta refăcută din text (fără culori/linii). ' + why : 'Descărcat: ' + name);
   }catch(e){
     console.error(e);
     say('Eroare la descărcare: ' + e.message);
@@ -711,19 +727,21 @@ async function handleUpload(cat, file, month){
     const rows = await extractPdfRows(file);
     const id = uid();
     statusEl.textContent = 'Se urcă PDF-ul original pe GitHub...';
-    let pdfSaved = false;
+    let pdfSaved = false, pdfErr = '';
     try{
       await ghPutB64(DATA_DIR + '/' + cat + '/' + id + '.pdf', await fileToB64(file), 'add pdf ' + file.name);
       pdfSaved = true;
-    }catch(pe){ console.error(pe); }
+    }catch(pe){ console.error(pe); pdfErr = String(pe.message || pe).slice(0, 160); }
     statusEl.textContent = 'Se urcă pe GitHub...';
     await ghPutFile(DATA_DIR + '/' + cat + '/' + id + '.json', { rows }, 'add doc ' + file.name);
     const meta = { id, filename: file.name, month: month || '', uploadedAt: new Date().toISOString() };
     if(pdfSaved) meta.pdf = true;
     state.docsMeta[cat].unshift(meta);
     await saveMeta(cat);
-    statusEl.textContent = 'Salvat pe GitHub: ' + file.name + ' — luna detectată: ' + EMXLuni.info(meta).label + (EMXLuni.info(meta).src === 'nume' ? '' : ' (⚠ luna nu e la începutul numelui fișierului)') + (pdfSaved ? '' : ' — ⚠ PDF-ul original nu s-a putut salva; la descărcare se va reface din text');
-    render();
+    statusEl.textContent = 'Salvat pe GitHub: ' + file.name + ' — luna detectată: ' + EMXLuni.info(meta).label + (EMXLuni.info(meta).src === 'nume' ? '' : ' (⚠ luna nu e la începutul numelui fișierului)') + (pdfSaved ? ' — ✔ PDF original salvat' : ' — ⚠ PDF-ul original NU s-a putut salva: ' + pdfErr);
+    const _msg = statusEl.textContent;
+    await render();
+    const _se = document.getElementById('upload-status'); if(_se) _se.textContent = _msg;
   }catch(e){
     console.error(e);
     statusEl.textContent = 'Eroare: ' + e.message;
@@ -741,8 +759,9 @@ async function attachPdf(cat, id, file){
     await ghPutB64(DATA_DIR + '/' + cat + '/' + id + '.pdf', await fileToB64(file), 'attach pdf ' + file.name);
     d.pdf = true;
     await saveMeta(cat);
-    if(statusEl) statusEl.textContent = 'PDF original atașat: ' + d.filename;
-    render();
+    const _m2 = 'PDF original atașat: ' + d.filename;
+    await render();
+    const _se2 = document.getElementById('upload-status'); if(_se2) _se2.textContent = _m2;
   }catch(e){
     console.error(e);
     if(statusEl) statusEl.textContent = 'Eroare: ' + e.message;
