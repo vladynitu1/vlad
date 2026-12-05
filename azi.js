@@ -382,9 +382,14 @@ function dayRangeLabelA(block, day, code, oi, A){
   function findPerson(all, name){
     var mt = toks(name), key = mt.slice().sort().join(' ');
     if (!mt.length) return { hits:[] };
-    var exact = all.filter(function(t){ return toks(t.block.name).sort().join(' ') === key; });
-    var hits = exact;
-    if (!hits.length && mt.length >= 2) hits = all.filter(function(t){ var bt = toks(t.block.name); return mt.every(function(x){ return bt.indexOf(x) >= 0; }); });
+    var hits = all.filter(function(t){ return toks(t.block.name).sort().join(' ') === key; });          // nume identic
+    if (!hits.length && mt.length >= 2) {
+      // fișa are numele mai scurt (ex. „NITU IONUT”, iar tu ai „Nitu Ionut Vladut”): același nume de familie + toate cuvintele din fișă se regăsesc la tine
+      var short = all.filter(function(t){ var bt = toks(t.block.name); return bt.length >= 2 && bt[0] === mt[0] && bt.every(function(x){ return mt.indexOf(x) >= 0; }); });
+      var best = 0; short.forEach(function(t){ best = Math.max(best, toks(t.block.name).length); });
+      hits = short.filter(function(t){ return toks(t.block.name).length === best; });
+    }
+    if (!hits.length && mt.length >= 2) hits = all.filter(function(t){ var bt = toks(t.block.name); return mt.every(function(x){ return bt.indexOf(x) >= 0; }); });   // fișa are numele mai lung
     var names = {}; hits.forEach(function(t){ names[t.block.name] = 1; });
     return { hits:hits, multi:Object.keys(names).length > 1 };
   }
@@ -422,6 +427,7 @@ function dayRangeLabelA(block, day, code, oi, A){
     var rk = roleKey(m.block.role);
     if (rk) { var sets = await loadTurnusSets(EMXLuni.info(m.doc).y); if (sets[rk] && Object.keys(sets[rk]).length) m.ann = buildAnnotation(m.block, sets[rk]); }
     var entries = trainEntriesForDay(m.block, res.day, m.ann);
+    entries = entries.filter(function(e){ return !(e.code.length > 14 && /\s/.test(e.code)); });   // ignoră texte lungi din subsolul PDF-ului (ex. „PROGRAM LUCRU ... NORMA 160”)
     if (!entries.length) { res.state = 'free'; return res; }
     res.state = 'ok';
     res.trains = entries.map(function(e){
