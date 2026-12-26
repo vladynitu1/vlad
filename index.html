@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050505">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EMX</title>
@@ -296,7 +303,8 @@
   .action-sub{ display:none; }
   .admin-row{ justify-content:center; margin:22px 0 0; }
 </style>
-<script src="theme.js?v=9"></script>
+<script src="theme.js?v=17"></script>
+<script src="sezon.js?v=5" defer></script>
 <script src="luni.js?v=1"></script>
 </head>
 <body>
@@ -429,6 +437,9 @@
       <button class="gh-btn ghost" id="toggleSetupBtn">Prima configurare / conectare cu token</button>
     </div>
     <div id="connectedBox" style="display:none;">
+      <button class="gh-btn ghost" id="rstMonths" style="margin-bottom:8px;">♻ Restaurare toate lunile</button>
+      <button class="gh-btn ghost" id="rstTurnusuri" style="margin-bottom:8px;">♻ Restaurare turnusuri</button>
+      <div class="gh-note" id="rstMsg" style="white-space:pre-wrap;"></div>
       <button class="gh-btn ghost" id="changeCredsBtn" style="margin-bottom:8px;">Schimbă email / parolă</button>
       <button class="gh-btn ghost" id="ghDisconnectBtn">Deconectează</button>
     </div>
@@ -439,8 +450,8 @@
   // ── GitHub token gate (same key used across the EMX suite) ──
   var TOKEN_KEY = 'emx_gh_token';
   function getToken(){ return localStorage.getItem(TOKEN_KEY) || ''; }
-  function setToken(t){ localStorage.setItem(TOKEN_KEY, t); }
-  function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
+  function setToken(t){ localStorage.setItem(TOKEN_KEY, t); if (window.EMXMarkAdminVerified) EMXMarkAdminVerified(t); }
+  function clearToken(){ localStorage.removeItem(TOKEN_KEY); try { localStorage.removeItem('emx_admin_verified_v1'); } catch(e){} }
   function hasToken(){ return !!getToken(); }
 
   var adminBtn = document.getElementById('adminBtn');
@@ -493,8 +504,10 @@
     if(!p.ok) throw new Error('Nu am putut salva în repo (' + p.status + '). Tokenul trebuie să aibă drept de scriere pe vladynitu1.github.io.');
   }
   async function verifyToken(tok){
-    var res = await fetch('https://api.github.com/repos/vladynitu1/Vlad', { headers:{ 'Authorization':'token ' + tok, 'Accept':'application/vnd.github+json' } });
-    return res.ok;
+    /* Doar tokenul contului vladynitu1, cu drept de scriere pe repo.
+       Verificarea e în theme.js (gardă admin), încărcat pe toate paginile. */
+    if (window.EMXVerifyAdminToken) return (await EMXVerifyAdminToken(tok)) === true;
+    return false;
   }
 
   function showView(mode){
@@ -526,6 +539,15 @@
     adminOverlay.classList.add('open');
     if(!hasToken()) fetchBlob().then(function(b){ if(!b && !hasToken()){ showView('setup'); $id('setupNote').textContent = 'Nu e setat încă email/parolă. Introdu tokenul GitHub o singură dată și alege email + parolă.'; } });
   }
+  ['rstMonths', 'rstTurnusuri'].forEach(function(id){
+    $id(id).onclick = async function(){
+      var months = id === 'rstMonths', msg = $id('rstMsg');
+      if (!confirm(months ? 'Completez zilele lipsă din toate lunile, din istoricul GitHub?' : 'Restaurez turnusurile (mecanici, șefi, vânzători) din copia de rezervă?')) return;
+      msg.textContent = ''; $id('rstMonths').disabled = $id('rstTurnusuri').disabled = true;
+      await window.EMXRestore.run(months ? 'months' : 'turnusuri', function(t){ msg.textContent += t + '\n'; });
+      $id('rstMonths').disabled = $id('rstTurnusuri').disabled = false;
+    };
+  });
   function closeAdmin(){ adminOverlay.classList.remove('open'); }
   function busy(btn, on, label){ btn.disabled = on; btn.textContent = on ? 'Se verifică...' : label; }
 
@@ -1116,7 +1138,8 @@
 </script>
 
 <script src="nume-auto.js?v=2" defer></script>
-<script src="azi.js?v=12" defer></script>
+<script src="azi.js?v=15" defer></script>
+<script src="restaurare.js?v=1" defer></script>
 <script src="status.js?v=8" defer></script>
 <script src="semnatura.js?v=2" defer></script>
 </body>

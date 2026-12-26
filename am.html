@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050505">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EMX Locomotive</title>
@@ -138,7 +145,8 @@ main{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:20px 16px
   .e-num{min-width:56px;font-size:11px}
 }
 </style>
-<script src="theme.js?v=9"></script>
+<script src="theme.js?v=17"></script>
+<script src="sezon.js?v=5" defer></script>
 </head>
 <body>
 
@@ -232,7 +240,7 @@ const GH_FILE = 'am.json';
 let ghToken = localStorage.getItem('gh_token_am') || localStorage.getItem('gh_token') || '';
 
 function ghHeaders(){ return {'Authorization':'token '+ghToken,'Accept':'application/vnd.github+json','Content-Type':'application/json'} }
-function saveCfg(){ ghToken=$('ghTok').value.trim(); localStorage.setItem('gh_token_am',ghToken); }
+function saveCfg(){ ghToken=$('ghTok').value.trim(); localStorage.setItem('gh_token_am',ghToken); clearTimeout(window.__emxTokT); window.__emxTokT=setTimeout(async function(){ if(!ghToken||!window.EMXVerifyAdminToken)return; var ok=await EMXVerifyAdminToken(ghToken); if(ok===false){ ghToken=''; localStorage.removeItem('gh_token_am'); $('ghTok').value=''; showToast('Token respins: nu e contul administratorului','err'); } else if(ok===true&&window.EMXMarkAdminVerified) EMXMarkAdminVerified(ghToken); },900); }
 function loadCfg(){ $('ghTok').value = ghToken; }
 function openTokenModal(){ $('tokenOverlay').classList.add('open'); }
 function closeTokenModal(){ $('tokenOverlay').classList.remove('open'); }
