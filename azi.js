@@ -3,7 +3,7 @@
    Logica de calcul e copiată identic din Fișa de lucru (fisalucru.html), ca să dea aceleași rezultate. */
 (function(){
   'use strict';
-  var GH_OWNER = 'vladynitu1', GH_REPO = 'vladynitu1.github.io', GH_BRANCH = 'main', DATA_DIR = 'data', TOKEN_KEY = 'emx_gh_token';
+  var GH_OWNER = 'vladynitu1', GH_REPO = 'vladynitu1.github.io', GH_BRANCH = 'main', DATA_DIR = 'https://vladynitu1.github.io/data', TOKEN_KEY = 'emx_gh_token';
   var CATS = { conductori:'Conductori', mecanici:'Mecanici' };
 
   /* ---- citire date: întâi de pe site (fără limită GitHub), apoi API/CDN ---- */
