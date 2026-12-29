@@ -1126,6 +1126,7 @@ function solveCells(cells,n){
 }
 function importBlock(b,luna,restore){
   const m=luna-1,n=new Date(curYear,luna,0).getDate(),cells={};
+  if(m===0)derivePrevYearJan1(); // continuarea pe 1 ianuarie, înainte de preluare
   for(let d=1;d<=n;d++)cells[d]=trainsOf(b.dayCodes[d]);
   const keep1=(()=>{const o=gd(m,1);return !o.src&&(o.tn||o.ol||o.prez||(o.overflow&&/continuare/.test(o.note||'')))})();
   if(keep1)cells[1]=[];
