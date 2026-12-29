@@ -1280,7 +1280,8 @@ async function autoPreiaPontaj(){
     (Array.isArray(b)?b:[]).forEach(d=>PREIA_DOCS.push(Object.assign({},d,{_cat:'conductori'})));
     if(!PREIA_DOCS.length||!window.EMXLuni)return;
     if(!Object.keys(SHAREDS||{}).length)await loadShared();
-    const keys=[...new Set(PREIA_DOCS.map(d=>EMXLuni.info(d).key))].sort((x,y)=>x-y);
+    const curKey=EMXLuni.currentKey();
+    const keys=[...new Set(PREIA_DOCS.map(d=>EMXLuni.info(d).key))].filter(k=>k===curKey||k===curKey-1).sort((x,y)=>x-y);
     const savedYear=curYear,savedM=curM;
     for(const key of keys){
       const y=Math.floor(key/12),luna=(key%12)+1;
@@ -1307,7 +1308,7 @@ async function autoPreiaPontaj(){
 }
 
 init();
-setTimeout(autoPreiaPontaj,800);
+setTimeout(autoPreiaPontaj,300);
 </script>
 <script>
 // ── IMPORT TURNUSURI (doar admin) ──
