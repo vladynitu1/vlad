@@ -1308,7 +1308,9 @@ async function autoPreiaPontaj(){
 }
 
 init();
-setTimeout(autoPreiaPontaj,300);
+// dacă ceva a oprit randarea la încărcare, o refacem o dată
+setTimeout(()=>{try{if(!document.getElementById('mtabs').children.length){renderTags();renderTabs();renderTable()}}catch(e){}},600);
+setTimeout(autoPreiaPontaj,900);
 </script>
 <script>
 // ── IMPORT TURNUSURI (doar admin) ──
