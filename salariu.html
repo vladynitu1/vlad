@@ -851,7 +851,7 @@ function pontajTotals(key){
   const addH=n=>{const t=new Date(easter);t.setDate(t.getDate()+n);hol[(t.getMonth()+1)+'-'+t.getDate()]=1};
   addH(-2);addH(0);addH(1);addH(49);addH(50);
   const isFest=d=>{const dow=new Date(y,m,d).getDay();return dow===0||dow===6||!!hol[(m+1)+'-'+d]};
-  let tL=0,tN=0,tF=0,zile=0,coZile=0;
+  let tL=0,tN=0,tF=0,tO=0,zile=0,coZile=0;
   const days=new Date(y,m+1,0).getDate();
   for(let d=1;d<=days;d++){
     const day=month[d]||month[String(d)]; if(!day) continue;
@@ -860,10 +860,10 @@ function pontajTotals(key){
     let ol=p2m(day.ol);
     if(day.xc){ Object.keys(day.xc).forEach(c=>{ const x=day.xc[c]; ol-=x.ol||0; n-=x.on||0; f-=x.of||0; if(c==='CO')coZile++; }); }
     if(/concediu/i.test(day.note||'')&&!day.ol)coZile++;
-    tL+=Math.max(0,ol); tN+=Math.max(0,n); tF+=Math.max(0,f);
+    tL+=Math.max(0,ol); tN+=Math.max(0,n); tF+=Math.max(0,f); tO+=p2m(day.oo);
     if(day.tn||day.ol)zile++;
   }
-  return {tL,tN,tF,zile,coZile};
+  return {tL,tN,tF,tO,zile,coZile};
 }
 function preiaDinPontaj(){
   const sel=document.getElementById('lunaFisa');
@@ -884,12 +884,13 @@ function preiaDinPontaj(){
   document.getElementById('oreSuplI').value=supl;
   document.getElementById('oreFestive').value=r2(t.tF);
   document.getElementById('oreNoapte').value=r2(t.tN);
+  document.getElementById('oreCapSectie').value=r2(t.tO);
   onChange();
   const hm=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
   setStatus('<span class="hl">✓ Preluat din fișa de pontaj — '+lbl+'</span><br>'+
     'Ore lucrate: '+hm(t.tL)+' ('+t.zile+' zile) &nbsp;|&nbsp; Normă: '+norma+' h &nbsp;|&nbsp; Supl.: '+supl+' h<br>'+
     'Festive: '+hm(t.tF)+' &nbsp;|&nbsp; Noapte: '+hm(t.tN)+' &nbsp;|&nbsp; CO: '+t.coZile+' zile ('+oreCO+' h)<br>'+
-    'Orele sunt cele din pontaj, calculate din turnusuri. Cap secție 75% rămâne cum e completat — corectează manual dacă e nevoie.','ok');
+    'Cap secție (dormitor) = odihna totală din pontaj: '+hm(t.tO)+'.','ok');
   return true;
 }
 
