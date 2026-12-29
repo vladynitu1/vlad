@@ -1281,9 +1281,10 @@ async function autoPreiaPontaj(){
     if(!PREIA_DOCS.length||!window.EMXLuni)return;
     if(!Object.keys(SHAREDS||{}).length)await loadShared();
     const keys=[...new Set(PREIA_DOCS.map(d=>EMXLuni.info(d).key))].sort((x,y)=>x-y);
+    const savedYear=curYear,savedM=curM;
     for(const key of keys){
       const y=Math.floor(key/12),luna=(key%12)+1;
-      if(y!==curYear)continue;
+      if(y!==curYear){save();curYear=y;loadYear()}
       const docs=docsLoc(key);if(!docs.length)continue;
       const datas=await Promise.all(docs.map(d=>ghRaw('data/'+d._cat+'/'+d.id+'.json').then(x=>({d,x})).catch(()=>({d,x:null}))));
       const found0=[];datas.forEach(({d,x})=>{if(x&&x.rows)splitBlocksStructured(x.rows).forEach(bl=>found0.push({b:bl,doc:d}))});
@@ -1300,7 +1301,8 @@ async function autoPreiaPontaj(){
       if(Object.keys(TN).length){try{importBlock(c0,luna,()=>{TN=saved})}finally{TN=saved}}
       else TN=saved;
     }
-    renderTags();renderTabs();renderTable();
+    if(curYear!==savedYear){save();curYear=savedYear;loadYear()}
+    curM=savedM;renderTags();renderTabs();renderTable();
   }catch(e){}
 }
 
