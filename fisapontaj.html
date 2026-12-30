@@ -1306,7 +1306,12 @@ async function autoPreiaPontaj(){
       found.sort((x,z)=>Math.abs(normS(x.b.name).length-normS(name).length)-Math.abs(normS(z.b.name).length-normS(name).length));
       const c0=found[0].b;
       const r=String(c0.role||'');
-      const role=/sef/i.test(normS(r))?'sefi':/bilete/i.test(normS(r))?'vanzatori':/mecanic/i.test(normS(r))?'mecanici':(found[0].doc._cat==='mecanici'?'mecanici':null);
+      let role=/sef/i.test(normS(r))?'sefi':/bilete/i.test(normS(r))?'vanzatori':/mecanic/i.test(normS(r))?'mecanici':(found[0].doc._cat==='mecanici'?'mecanici':null);
+      if(!role){ // rol necunoscut în fișă (ex. conductori): alege setul de turnusuri care se potrivește cel mai bine
+        const saveRole=ROLE;let bestScore=-1;
+        ['sefi','vanzatori','mecanici'].forEach(rr=>{ROLE=rr;const ch=pickPreiaSet(c0,found[0].doc.filename,luna);if(ch&&ch.score>bestScore){bestScore=ch.score;role=rr}});
+        ROLE=saveRole;
+      }
       if(role&&role!==ROLE)switchScope(role,LOC);
       const chosen=pickPreiaSet(c0,found[0].doc.filename,luna);
       if(chosen){const loc=chosen.key.includes('|')?chosen.key.split('|')[1]:DEF_LOC;if(normL(loc)!==normL(LOC))switchScope(ROLE,loc)}
