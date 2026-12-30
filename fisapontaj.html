@@ -1294,7 +1294,7 @@ async function autoPreiaPontaj(){
     if(!PREIA_DOCS.length||!window.EMXLuni)return;
     if(!Object.keys(SHAREDS||{}).length)await loadShared();
     const curKey=EMXLuni.currentKey();
-    const keys=[...new Set(PREIA_DOCS.map(d=>EMXLuni.info(d).key))].filter(k=>k===curKey||k===curKey-1).sort((x,y)=>x-y);
+    const keys=[...new Set(PREIA_DOCS.map(d=>EMXLuni.info(d).key))].filter(k=>k===curKey||k===curKey-1||k===curKey+1).sort((x,y)=>x-y); // luna trecută, curentă și următoare (fișa lunii viitoare se încarcă dinainte)
     const savedYear=curYear,savedM=curM;
     for(const key of keys){
       const y=Math.floor(key/12),luna=(key%12)+1;
