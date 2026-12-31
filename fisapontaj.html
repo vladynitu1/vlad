@@ -179,6 +179,8 @@ tr.totrow td:first-child{color:var(--acc);text-transform:uppercase}
     <div class="load-word">se încarcă…</div>
     <div class="load-bar"><div class="load-bar-fill" id="loadFill"></div></div>
     
+  </div>
+</div>
 <script>// ── Sferă 3D transparentă cu margini negre (canvas, fără biblioteci) ──
 (function(){
   var canvas = document.getElementById('ballCanvas');
@@ -1682,6 +1684,5 @@ function doImportTn(){
 <script src="nume-auto.js?v=2" defer></script>
 <script src="status.js?v=10" defer></script>
 <script src="semnatura.js?v=2" defer></script>
-<script>setTimeout(function(){var a=document.querySelector(".app");var cs=a?getComputedStyle(a):null;var d=document.createElement("div");d.id="diag";d.style.cssText="position:fixed;left:0;top:0;z-index:999999;background:#000;color:#0f0;font:14px monospace;padding:8px;white-space:pre-wrap";d.textContent="DIAG app="+(a?("display:"+cs.display+" vis:"+cs.visibility+" op:"+cs.opacity+" h:"+a.offsetHeight+" top:"+Math.round(a.getBoundingClientRect().top)):"LIPSA")+" scrollY:"+Math.round(window.scrollY)+" bodyH:"+document.body.scrollHeight+" asteptati:"+(document.getElementById("asteptati")?"DA":"NU");document.body.appendChild(d);},6000);</script>
 </body>
 </html>
